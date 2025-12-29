@@ -45,7 +45,7 @@ export class TransactionParser {
    */
   async fetchUserTransactions(
     userPublicKey: PublicKey,
-    limit: number = 50
+    limit: number = 20  // Reduced from 50 to avoid rate limits
   ): Promise<ParsedV1taTransaction[]> {
     try {
       // Fetch transaction signatures for the user
@@ -57,26 +57,51 @@ export class TransactionParser {
         return [];
       }
 
-      // Batch process transactions to avoid rate limits
-      const BATCH_SIZE = 10;
+      // Batch process transactions with exponential backoff for rate limits
+      const BATCH_SIZE = 5;  // Reduced from 10
       const parsed: ParsedV1taTransaction[] = [];
+      const INITIAL_DELAY = 1000;  // Increased from 500ms
 
       for (let i = 0; i < signatures.length; i += BATCH_SIZE) {
         const batch = signatures.slice(i, i + BATCH_SIZE);
 
-        // Add delay between batches to respect rate limits
+        // Exponential backoff: longer delay for each batch
         if (i > 0) {
-          await new Promise(resolve => setTimeout(resolve, 500));
+          const delay = INITIAL_DELAY + (i / BATCH_SIZE) * 500;  // Gradually increase delay
+          await new Promise(resolve => setTimeout(resolve, delay));
         }
 
         try {
-          // Fetch transactions in smaller batches
-          const transactions = await this.connection.getParsedTransactions(
-            batch.map(s => s.signature),
-            {
-              maxSupportedTransactionVersion: 0,
+          // Fetch transactions in smaller batches with retry logic
+          let retries = 3;
+          let transactions: (ParsedTransactionWithMeta | null)[] | undefined;
+
+          while (retries > 0 && !transactions) {
+            try {
+              transactions = await this.connection.getParsedTransactions(
+                batch.map(s => s.signature),
+                {
+                  maxSupportedTransactionVersion: 0,
+                }
+              );
+              break;
+            } catch (error: any) {
+              retries--;
+              if (retries > 0 && error?.message?.includes('429')) {
+                // Rate limited - wait longer before retry
+                const backoffDelay = 2000 * (4 - retries);  // 2s, 4s, 6s
+                console.log(`Rate limited, waiting ${backoffDelay}ms before retry ${4-retries}/3`);
+                await new Promise(resolve => setTimeout(resolve, backoffDelay));
+              } else {
+                throw error;
+              }
             }
-          );
+          }
+
+          if (!transactions) {
+            console.warn(`Failed to fetch batch ${i / BATCH_SIZE} after retries`);
+            continue;
+          }
 
           // Parse transactions in this batch
           for (let j = 0; j < transactions.length; j++) {

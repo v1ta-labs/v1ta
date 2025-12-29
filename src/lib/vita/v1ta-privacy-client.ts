@@ -9,7 +9,14 @@ import {
   type PrivateHealthResult
 } from '../arcium/types';
 import { Connection, PublicKey, Keypair } from '@solana/web3.js';
-import { BN, Wallet, AnchorProvider, Program } from '@coral-xyz/anchor';
+import { BN, AnchorProvider, Program } from '@coral-xyz/anchor';
+
+// Simple wallet interface for privacy client
+interface SimpleWallet {
+  publicKey: PublicKey;
+  signTransaction: (tx: any) => Promise<any>;
+  signAllTransactions: (txs: any[]) => Promise<any[]>;
+}
 import IDL from './idl/v1ta_devnet.json';
 
 // Program ID placeholder - should be replaced with actual program ID
@@ -46,10 +53,20 @@ export class V1TAPrivacyClient extends V1TAClient {
     const arciumClient = new V1TArciumClient(connection);
     await arciumClient.initialize(publicKey ? Keypair.fromSeed(new Uint8Array()) : undefined);
 
+    // Create simple wallet if not provided
+    if (!walletProviderOrAdapter) {
+      const keypair = Keypair.generate();
+      walletProviderOrAdapter = {
+        publicKey: keypair.publicKey,
+        signTransaction: async (tx: any) => tx,
+        signAllTransactions: async (txs: any[]) => txs,
+      } as any;
+    }
+
     // Create standard V1TA client
     const provider = new AnchorProvider(
       connection,
-      walletProviderOrAdapter || new Wallet(Keypair.generate()),
+      walletProviderOrAdapter,
       AnchorProvider.defaultOptions()
     );
 

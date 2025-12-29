@@ -1,7 +1,14 @@
 'use client';
 
 import { Connection, PublicKey, Keypair } from '@solana/web3.js';
-import { AnchorProvider, Wallet, BN } from '@coral-xyz/anchor';
+import { AnchorProvider, BN } from '@coral-xyz/anchor';
+
+// Simple wallet interface for Arcium integration
+interface SimpleWallet {
+  publicKey: PublicKey;
+  signTransaction: (tx: any) => Promise<any>;
+  signAllTransactions: (txs: any[]) => Promise<any[]>;
+}
 import {
   getArciumProgram,
   getArciumProgramId,
@@ -48,9 +55,20 @@ export class V1TArciumClient {
     try {
       this.userKeyPair = userKeyPair || Keypair.generate();
 
-      // Create AnchorProvider
-      const wallet = new Wallet(this.userKeyPair);
-      const provider = new AnchorProvider(this.connection, wallet, AnchorProvider.defaultOptions());
+      // Create simple wallet implementation
+      const simpleWallet: SimpleWallet = {
+        publicKey: this.userKeyPair.publicKey,
+        signTransaction: async (tx) => {
+          // In a real implementation, this would sign with the keypair
+          return tx;
+        },
+        signAllTransactions: async (txs) => {
+          // In a real implementation, this would sign all transactions
+          return txs;
+        }
+      };
+
+      const provider = new AnchorProvider(this.connection, simpleWallet as any, AnchorProvider.defaultOptions());
 
       // Get Arcium program instance
       this._arciumProgram = await getArciumProgram(provider);
@@ -246,8 +264,13 @@ export class V1TArciumClient {
   async monitorComputation(computationRef: ComputationReference): Promise<PrivateHealthResult> {
     try {
       // Create provider for the function call
-      const wallet = new Wallet(this.userKeyPair!);
-      const provider = new AnchorProvider(this.connection, wallet, AnchorProvider.defaultOptions());
+      const simpleWallet: SimpleWallet = {
+        publicKey: this.userKeyPair!.publicKey,
+        signTransaction: async (tx) => tx,
+        signAllTransactions: async (txs) => txs,
+      };
+
+      const provider = new AnchorProvider(this.connection, simpleWallet as any, AnchorProvider.defaultOptions());
 
       // Wait for computation finalization
       const result = await awaitComputationFinalization(

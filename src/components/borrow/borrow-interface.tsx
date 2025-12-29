@@ -528,30 +528,20 @@ export function BorrowInterface() {
 
       {hasPosition ? (
         <div className="space-y-3">
-          <div className="p-4 bg-warning/10 border border-warning/30 rounded-xl flex items-start gap-3">
-            <Info className="w-5 h-5 text-warning shrink-0 mt-0.5" />
+          <div className="p-4 bg-info/10 border border-info/30 rounded-xl flex items-start gap-3">
+            <Info className="w-5 h-5 text-info shrink-0 mt-0.5" />
             <div className="flex-1">
               <div className="text-sm font-semibold text-text-primary mb-1">
-                You already have an active position
+                You have an existing position
               </div>
               <div className="text-xs text-text-secondary">
                 You currently have {formatNumber(userCollateral, 2)} SOL as collateral with{' '}
-                {formatNumber(userDebt, 2)} VUSD borrowed. To modify your position, use the Adjust
-                Position feature.
+                {formatNumber(userDebt, 2)} VUSD borrowed. You can create additional positions or modify your existing ones on the Positions page.
               </div>
             </div>
           </div>
-          <Button
-            fullWidth
-            size="lg"
-            variant="outline"
-            onClick={() => (window.location.href = '/positions')}
-            className="shadow-lg h-11 text-sm font-bold"
-          >
-            Go to Positions Page
-          </Button>
         </div>
-      ) : (
+      ) : null}
         <Button
           fullWidth
           size="lg"
@@ -582,7 +572,6 @@ export function BorrowInterface() {
             'Open Position & Mint VUSD'
           )}
         </Button>
-      )}
 
       <div className="grid grid-cols-2 gap-3">
         <motion.div

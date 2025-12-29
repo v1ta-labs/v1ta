@@ -5,12 +5,15 @@ import { useAppKitAccount, useAppKit } from '@reown/appkit/react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, Wallet } from 'lucide-react';
-import { formatUSD } from '@/lib/utils/formatters';
+import { formatUSD, formatNumber } from '@/lib/utils/formatters';
 import { Logotype } from '@/components/ui/logotype';
+import { usePosition, useSolPrice } from '@/hooks';
 
 export function HeroSection() {
   const { isConnected } = useAppKitAccount();
   const { open: openReownModal } = useAppKit();
+  const { price: solPrice } = useSolPrice();
+  const { health, collateralSol, debtVusd, hasPosition, isLoading } = usePosition(solPrice);
 
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-start pt-12 sm:pt-20 px-4 sm:px-8">
@@ -56,7 +59,7 @@ export function HeroSection() {
                     Total Value
                   </div>
                   <div className="text-lg sm:text-xl font-bold text-text-primary mb-0.5 sm:mb-1">
-                    {formatUSD(0)}
+                    {formatUSD(health?.collateralValue || 0)}
                   </div>
                   <div className="flex items-center gap-1 text-success text-[9px] sm:text-[10px] font-semibold">
                     <TrendingUp className="w-2 h-2 sm:w-2.5 sm:h-2.5" />
@@ -66,17 +69,17 @@ export function HeroSection() {
                 </div>
                 <div>
                   <div className="text-[10px] text-text-tertiary mb-1.5">Net Worth</div>
-                  <div className="text-xl font-bold text-text-primary mb-1">{formatUSD(0)}</div>
+                  <div className="text-xl font-bold text-text-primary mb-1">{formatUSD((health?.collateralValue || 0) - debtVusd)}</div>
                   <div className="text-[10px] text-text-tertiary">After debt</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-text-tertiary mb-1.5">Collateral Ratio</div>
-                  <div className="text-xl font-bold text-success mb-1">0%</div>
+                  <div className="text-xl font-bold text-success mb-1">{health?.collateralRatio.toFixed(0) || 0}%</div>
                   <div className="text-[10px] text-text-tertiary">Healthy</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-text-tertiary mb-1.5">Available to Borrow</div>
-                  <div className="text-xl font-bold text-text-primary mb-1">{formatUSD(0)}</div>
+                  <div className="text-xl font-bold text-text-primary mb-1">{formatUSD(health ? (health.collateralValue * 0.90 - health.debtValue) : 0)}</div>
                   <div className="text-[10px] text-text-tertiary">Max VUSD</div>
                 </div>
               </div>
@@ -106,7 +109,7 @@ export function HeroSection() {
                     <div className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider">
                       Total Assets
                     </div>
-                    <div className="text-base font-bold text-text-primary">{formatUSD(0)}</div>
+                    <div className="text-base font-bold text-text-primary">{formatUSD(health?.collateralValue || 0)}</div>
                   </div>
                 </div>
               </div>
@@ -128,7 +131,7 @@ export function HeroSection() {
                     <div className="text-[10px] font-bold text-text-tertiary uppercase tracking-wider">
                       Total Debt
                     </div>
-                    <div className="text-base font-bold text-text-primary">{formatUSD(0)}</div>
+                    <div className="text-base font-bold text-text-primary">{formatUSD(debtVusd)}</div>
                   </div>
                 </div>
               </div>
